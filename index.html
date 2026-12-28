@@ -267,9 +267,9 @@ document.getElementById("guardarAjustes").addEventListener("click", () => {
   const url = urlBackend.value.trim();
   const clave = claveAcceso.value.trim();
 
-  if (!url || !clave) {
-    estadoAjustes.textContent = "Completa ambos campos.";
-    return;
+  if (!url) {
+  estadoAjustes.textContent = "Introduce la URL del servidor.";
+  return;
   }
 
   try {
