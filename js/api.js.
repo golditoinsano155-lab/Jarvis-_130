@@ -1,22 +1,17 @@
 
 const CONFIG_URL = "jarvis_backend_url";
-const CONFIG_KEY = "jarvis_access_key";
 
 export async function enviarMensaje(texto, historial = []) {
   const url = localStorage.getItem(CONFIG_URL);
-  const clave = localStorage.getItem(CONFIG_KEY);
 
-  if (!url || !clave) {
-    throw new Error(
-      "Primero configura la URL del servidor y la clave de acceso."
-    );
+  if (!url) {
+    throw new Error("Falta configurar la URL del servidor.");
   }
 
   const respuesta = await fetch(url, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${clave}`
+      "Content-Type": "application/json"
     },
     body: JSON.stringify({
       message: texto,
@@ -30,6 +25,5 @@ export async function enviarMensaje(texto, historial = []) {
 
   const datos = await respuesta.json();
 
-  return datos.response || datos.reply || datos.text ||
-    "No recibí una respuesta válida del servidor.";
+  return datos.response || "No recibí una respuesta válida.";
 }
