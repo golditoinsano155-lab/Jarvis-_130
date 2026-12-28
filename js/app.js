@@ -21,13 +21,17 @@ function mostrarMensaje(texto, tipo = "jarvis") {
 }
 
 function cambiarEstado(nombre, texto) {
-  document.body.classList.remove("escuchando", "pensando", "hablando");
+  document.body.classList.remove(
+    "escuchando", "pensando", "hablando"
+  );
+
   if (nombre) document.body.classList.add(nombre);
   if (estado) estado.textContent = texto;
 }
 
 async function hablar(texto) {
   if (!("speechSynthesis" in window)) return;
+
   cambiarEstado("hablando", "JARVIS RESPONDIENDO");
   window.speechSynthesis.cancel();
 
@@ -35,6 +39,7 @@ async function hablar(texto) {
   voz.lang = "es-MX";
   voz.rate = 1;
   voz.onend = () => cambiarEstado("", "EN LÍNEA");
+
   window.speechSynthesis.speak(voz);
 }
 
@@ -44,6 +49,7 @@ async function procesarMensaje(texto) {
 
   mostrarMensaje(texto, "yo");
   guardarMensaje("user", texto);
+
   entrada.value = "";
   cambiarEstado("pensando", "PROCESANDO...");
 
@@ -63,10 +69,16 @@ async function procesarMensaje(texto) {
     mostrarMensaje(respuesta);
     guardarMensaje("assistant", respuesta);
     await hablar(respuesta);
+
+    cambiarEstado("", "EN LÍNEA");
+
   } catch (error) {
-    console.error(error);
-    const mensaje = "No pude conectarme con mi inteligencia artificial. Revisa la configuración de conexión.";
-    mostrarMensaje(mensaje);
+    console.error("Error de JARVIS:", error);
+
+    mostrarMensaje(
+      "No pude conectarme con mi servidor. Revisa la conexión."
+    );
+
     cambiarEstado("", "ERROR DE CONEXIÓN");
   }
 }
@@ -77,7 +89,6 @@ formulario?.addEventListener("submit", async (evento) => {
 
   await procesarMensaje(entrada.value);
 });
-});
 
 mic?.addEventListener("click", () => {
   iniciarVoz((texto) => procesarMensaje(texto));
@@ -85,10 +96,16 @@ mic?.addEventListener("click", () => {
 
 cambiarEstado("", "EN LÍNEA");
 
-mostrarMensaje("Sistemas iniciados. A tu servicio.", "jarvis");
+mostrarMensaje("Sistemas iniciados. A tu servicio.");
 
 for (const mensaje of obtenerHistorial()) {
-  if (mensaje.role === "user" || mensaje.role === "assistant") {
-    mostrarMensaje(mensaje.content, mensaje.role === "user" ? "yo" : "jarvis");
+  if (
+    mensaje.role === "user" ||
+    mensaje.role === "assistant"
+  ) {
+    mostrarMensaje(
+      mensaje.content,
+      mensaje.role === "user" ? "yo" : "jarvis"
+    );
   }
 }
