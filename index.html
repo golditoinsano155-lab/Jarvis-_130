@@ -340,7 +340,17 @@ setInterval(actualizarReloj, 1000);
   alert("JARVIS: módulos funcionando");
 </script>
 
-<script type="module" src="./js/app.js"></script>
+<script type="module">
+  alert("Probando carga de app.js");
+
+  import("./js/app.js")
+    .then(() => {
+      alert("app.js cargado correctamente");
+    })
+    .catch((error) => {
+      alert("ERROR: " + error.message);
+    });
+</script>
 
 </body>
 </html>
