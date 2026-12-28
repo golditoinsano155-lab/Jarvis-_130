@@ -71,9 +71,12 @@ async function procesarMensaje(texto) {
   }
 }
 
-formulario?.addEventListener("submit", (evento) => {
+formulario?.addEventListener("submit", async (evento) => {
   evento.preventDefault();
-  procesarMensaje(entrada.value);
+  evento.stopPropagation();
+
+  await procesarMensaje(entrada.value);
+});
 });
 
 mic?.addEventListener("click", () => {
