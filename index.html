@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000308">
+<title>JARVIS</title>
+<style>
+:root{color-scheme:dark;--bg:#000308;--azul:#0a6cff;--cian:#2ff3ff;--texto:#d8f6ff;--tenue:#6d9bb8;--estado:var(--cian)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--texto);font-family:system-ui,sans-serif}
+body{background:radial-gradient(circle at 50% 22%,#05204a 0,var(--bg) 55%);overflow:hidden}
+#app{height:100vh;height:100dvh;max-width:600px;margin:auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 10px)}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:1.15rem;letter-spacing:.45em;color:var(--cian);text-shadow:0 0 12px var(--cian)}
+#conexion{font-size:.75rem;color:var(--tenue)}
+#reloj{text-align:right;font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:300}
+#fecha{display:block;font-size:.72rem;color:var(--tenue)}
+#nucleo{position:relative;width:min(48vw,26dvh,230px);aspect-ratio:1;margin:10px auto 4px;flex:none;border:0;background:none;cursor:pointer}
+.aro{position:absolute;border-radius:50%;animation:girar 14s linear infinite}
+.a1{inset:0;border:2px dashed var(--azul);opacity:.7}
+.a2{inset:9%;border:3px solid transparent;border-top-color:var(--estado);border-bottom-color:var(--estado);animation-duration:5s}
+.a3{inset:18%;background:repeating-conic-gradient(var(--estado) 0 4deg,transparent 4deg 12deg);-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%);animation-direction:reverse}
+.centro{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--estado) 28%,var(--azul) 55%,transparent 72%);box-shadow:0 0 35px var(--estado);animation:respirar 4s ease-in-out infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes respirar{50%{transform:scale(.88);opacity:.75}}
+@keyframes hablar{0%,100%{transform:scale(.85)}30%{transform:scale(1.18)}60%{transform:scale(.95)}80%{transform:scale(1.1)}}
+@keyframes onda{from{transform:scale(.7);opacity:1}to{transform:scale(1.2);opacity:0}}
+.escuchando{--estado:#3dffb0}.pensando{--estado:#b48cff}.hablando{--estado:#2ff3ff}
+.escuchando #nucleo::after{content:"";position:absolute;inset:4%;border-radius:50%;border:2px solid var(--estado);animation:onda 1.3s ease-out infinite}
+.pensando .aro{animation-duration:1.4s}
+.pensando .centro{animation-duration:.7s}
+.hablando .centro{animation:hablar .65s ease-in-out infinite}
+#estado{text-align:center;color:var(--estado);font-size:.85rem;min-height:1.3em}
+#chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.msg{max-width:86%;padding:9px 12px;border-radius:14px;line-height:1.4;font-size:.93rem;overflow-wrap:anywhere;border:1px solid #0a6cff66}
+.jarvis{align-self:flex-start;background:#061a35cc;border-bottom-left-radius:3px}
+.yo{align-self:flex-end;background:#0a6cff44;border-bottom-right-radius:3px}
+.msg a{display:block;margin-top:6px;color:var(--cian);font-weight:600}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;background:#041228;color:var(--texto);border:1px solid #0a6cff88;border-radius:24px;padding:12px 16px;font-size:1rem}
+button{font:inherit;color:var(--texto);touch-action:manipulation}
+.btn{height:48px;min-width:48px;border-radius:24px;border:1px solid var(--azul);background:#061a35;padding:0 14px}
+#mic.activo{background:var(--azul);box-shadow:0 0 18px var(--cian)}
+:focus-visible{outline:2px solid var(--cian);outline-offset:2px}
+.fila{display:flex;gap:8px;margin-top:8px}
+.fila .btn{flex:1;height:40px;font-size:.82rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <div><h1>JARVIS</h1><span id="conexion"></span></div>
+    <div id="reloj"><span id="hora">--:--:--</span><span id="fecha"></span></div>
+  </header>
+  <button id="nucleo" aria-label="Activar o desactivar micrófono">
+    <span class="aro a1"></span><span class="aro a2"></span><span class="aro a3"></span><span class="centro"></span>
+  </button>
+  <div id="estado" aria-live="polite">En espera</div>
+  <section id="chat" aria-live="polite"></section>
+  <form id="form">
+    <input id="entrada" placeholder="Escribe un comando" autocomplete="off" aria-label="Comando">
+    <button class="btn" type="submit">Enviar</button>
+    <button class="btn" type="button" id="mic" aria-pressed="false" aria-label="Micrófono">🎤</button>
+  </form>
+  <div class="fila">
+    <button class="btn" id="voz">Voz: activada</button>
+    <button class="btn" id="parar">Detener voz</button>
+    <button class="btn" id="ayuda">Ayuda</button>
+  </div>
+</main>
+
+<script>
+'use strict';
+
+/* ===== CONFIGURACIÓN =====
+   Para conectar una IA, escribe aquí la URL de TU servidor intermedio.
+   La clave API vive solo en ese servidor, nunca en este archivo.
+   Recibe POST {mensaje, historial} y devuelve {respuesta}. */
+const CONFIG = { endpointIA: '', idioma: 'es-ES' };
+
+const $ = id => document.getElementById(id);
+const historial = [];
+const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, micActivo = false, escuchando = false, ocupado = false, hablando = false;
+let vozActiva = true, silencios = 0, turnoVoz = 0, temporizadorVoz = null;
+
+/* ===== INTERFAZ ===== */
+function ponerEstado(clase, texto) {
+  $('app').className = clase;
+  $('estado').textContent = texto;
+}
+function reposo() {
+  if (hablando) return;
+  if (escuchando) ponerEstado('escuchando', 'Escuchando…');
+  else ponerEstado('', micActivo ? 'Preparando micrófono…' : 'En espera');
+}
+function mensaje(texto, quien, enlace) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + quien;
+  d.textContent = texto;
+  if (enlace) {
+    const a = document.createElement('a');
+    a.href = enlace.url;
+    a.textContent = enlace.titulo;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    d.appendChild(a);
+  }
+  $('chat').appendChild(d);
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+
+/* ===== RELOJ ===== */
+function actualizarReloj() {
+  const ahora = new Date();
+  $('hora').textContent = ahora.toLocaleTimeString('es', { hour12: false });
+  $('fecha').textContent = ahora.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+function actualizarConexion() {
+  $('conexion').textContent = navigator.onLine ? '● En línea' : '○ Sin conexión';
+}
+
+/* ===== SÍNTESIS DE VOZ ===== */
+function hablar(texto) {
+  if (!vozActiva || !('speechSynthesis' in window)) { terminarVoz(); return; }
+  callar();
+  const turno = ++turnoVoz;
+  hablando = true;
+  if (rec && escuchando) rec.abort();   // evita que JARVIS se escuche a sí mismo
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = CONFIG.idioma;
+  const voces = speechSynthesis.getVoices();
+  const voz = voces.find(v => /^es[-_](ES|MX|US)/i.test(v.lang)) || voces.find(v => /^es/i.test(v.lang));
+  if (voz) { u.voice = voz; u.lang = voz.lang; }
+  u.pitch = 0.9;
+  u.rate = 1.02;
+  const fin = () => { if (turno === turnoVoz) terminarVoz(); };
+  u.onend = fin;
+  u.onerror = fin;
+  ponerEstado('hablando', 'Hablando…');
+  speechSynthesis.speak(u);
+  temporizadorVoz = setTimeout(fin, 4000 + texto.length * 110); // por si Android no avisa al terminar
+}
+function callar() {
+  turnoVoz++;
+  clearTimeout(temporizadorVoz);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+function terminarVoz() {
+  clearTimeout(temporizadorVoz);
+  hablando = false;
+  reposo();
+  reanudar();
+}
+function responder(texto, enlace) {
+  mensaje(texto, 'jarvis', enlace);
+  historial.push({ rol: 'asistente', texto });
+  hablar(texto);
+}
+
+/* ===== RECONOCIMIENTO DE VOZ ===== */
+function prepararReconocimiento() {
+  if (!Reconocimiento) return;
+  rec = new Reconocimiento();
+  rec.lang = CONFIG.idioma;
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.onstart = () => { escuchando = true; reposo(); };
+  rec.onresult = e => {
+    let texto = '', final = false;
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      texto += e.results[i][0].transcript;
+      final = e.results[i].isFinal;
+    }
+    if (hablando || ocupado) return;
+    $('entrada').value = texto;
+    if (final) { $('entrada').value = ''; silencios = 0; procesar(texto); }
+  };
+  rec.onerror = e => {
+    if (e.error === 'aborted') return;
+    if (e.error === 'no-speech') {
+      if (++silencios >= 3) { activarMic(false); mensaje('Apagué el micrófono porque no detecté voz. Tócalo para continuar.', 'jarvis'); }
+      return;
+    }
+    const errores = {
+      'not-allowed': 'No tengo permiso para usar el micrófono. Toca el icono junto a la dirección en Chrome, entra en Permisos y permite el micrófono.',
+      'service-not-allowed': 'Android no permite el servicio de voz. Comprueba que la app de Google esté activa y tenga permiso de micrófono.',
+      'network': 'El reconocimiento de voz necesita Internet y no pudo conectarse.',
+      'audio-capture': 'No puedo acceder al micrófono. Puede que otra aplicación lo esté usando.',
+      'language-not-supported': 'El reconocimiento en español no está disponible en este dispositivo.'
+    };
+    activarMic(false);
+    mensaje(errores[e.error] || 'Error de reconocimiento de voz: ' + e.error, 'jarvis');
+  };
+  rec.onend = () => { escuchando = false; reposo(); reanudar(); };
+}
+function reanudar() {
+  if (!micActivo) return;
+  setTimeout(() => {
+    if (!micActivo || escuchando || hablando || ocupado || document.hidden) return;
+    try { rec.start(); } catch (e) { /* ya se estaba iniciando */ }
+  }, 350);
+}
+function activarMic(valor) {
+  if (valor && !rec) {
+    responder('Este navegador no ofrece reconocimiento de voz. Abre la página en Google Chrome o escribe tus comandos.');
+    return;
+  }
+  if (valor && !window.isSecureContext) {
+    responder('El micrófono solo funciona si abres la página con una dirección https. Sigue los pasos para publicarla, o escribe tus comandos.');
+    return;
+  }
+  micActivo = valor;
+  silencios = 0;
+  $('mic').classList.toggle('activo', valor);
+  $('mic').setAttribute('aria-pressed', valor);
+  if (valor) { callar(); hablando = false; }
+  else if (rec) rec.abort();
+  reposo();
+  reanudar();
+}
+
+/* ===== COMANDOS ===== */
+// Quita acentos sin cambiar la longitud, para extraer luego el texto original
+const simplificar = t => Array.from(t.toLowerCase()).map(c => c === 'ñ' ? c : c.normalize('NFD')[0]).join('');
+
+const SITIOS = {
+  youtube: 'https://www.youtube.com', google: 'https://www.google.com', gmail: 'https://mail.google.com',
+  maps: 'https://maps.google.com', 'google maps': 'https://maps.google.com', wikipedia: 'https://es.wikipedia.org',
+  whatsapp: 'https://web.whatsapp.com', facebook: 'https://www.facebook.com', instagram: 'https://www.instagram.com',
+  spotify: 'https://open.spotify.com', github: 'https://github.com'
+};
+
+function abrir(url, nombre) {
+  const ventana = window.open(url, '_blank');
+  if (ventana) ventana.opener = null;
+  responder(ventana ? 'Abriendo ' + nombre + '.' : 'Chrome bloqueó la apertura automática. Toca el enlace.', { url, titulo: 'Abrir ' + nombre });
+}
+
+function calcular(t) {
+  const m = t.match(/^(?:cuanto es |calcula )?(-?\d+(?:[.,]\d+)?)\s*(mas|\+|menos|-|por|x|×|\*|entre|dividido por|dividido entre|\/|÷)\s*(-?\d+(?:[.,]\d+)?)$/);
+  if (!m) return null;
+  const a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[3].replace(',', '.')), op = m[2];
+  let r;
+  if (op === 'mas' || op === '+') r = a + b;
+  else if (op === 'menos' || op === '-') r = a - b;
+  else if (['por', 'x', '×', '*'].includes(op)) r = a * b;
+  else if (b === 0) return 'No se puede dividir entre cero.';
+  else r = a / b;
+  return 'El resultado es ' + r.toLocaleString('es', { maximumFractionDigits: 6 }) + '.';
+}
+
+async function pedirJSON(url, opciones = {}) {
+  const control = new AbortController();
+  const limite = setTimeout(() => control.abort(), 15000);
+  try {
+    const r = await fetch(url, { ...opciones, signal: control.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(limite); }
+}
+
+/* ===== CEREBRO: IA propia o, si no hay, Wikipedia ===== */
+async function cerebro(pregunta) {
+  if (CONFIG.endpointIA) {
+    const d = await pedirJSON(CONFIG.endpointIA, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mensaje: pregunta, historial: historial.slice(-10) })
+    });
+    if (!d.respuesta) throw new Error('Respuesta vacía');
+    return { texto: d.respuesta };
+  }
+  const tema = pregunta.replace(/[¿?¡!]/g, '')
+    .replace(/^\s*(qui[eé]n (es|fue)|qu[eé] (es|son|fue)|d[oó]nde (est[aá]|queda)|h[aá]blame (de|sobre)|informaci[oó]n (de|sobre))\s+/i, '')
+    .replace(/^(el|la|los|las|un|una)\s+/i, '').trim();
+  const d = await pedirJSON('https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=2&gsrsearch=' + encodeURIComponent(tema));
+  const pagina = d.query && Object.values(d.query.pages)[0];
+  const url = 'https://www.google.com/search?q=' + encodeURIComponent(pregunta);
+  if (!pagina || !pagina.extract) return { texto: 'No encontré una respuesta. Puedes buscarlo en Google.', enlace: { url, titulo: 'Buscar en Google' } };
+  return {
+    texto: 'Según Wikipedia, artículo «' + pagina.title + '»: ' + pagina.extract,
+    enlace: { url: 'https://es.wikipedia.org/?curid=' + pagina.pageid, titulo: 'Leer el artículo' }
+  };
+}
+
+const AYUDA = 'Puedes decir: qué hora es, qué fecha es, hola, abre YouTube, abre ejemplo punto com, busca recetas de arroz, cuánto es 25 por 4, quién fue Nikola Tesla o desactiva el micrófono.';
+
+async function procesar(entrada) {
+  const original = entrada.normalize('NFC').trim();
+  if (!original || ocupado) return;
+  callar();
+  hablando = false;
+  mensaje(original, 'yo');
+  historial.push({ rol: 'usuario', texto: original });
+
+  // Versión limpia (sin "Jarvis" ni signos) y su versión sin acentos
+  const limpio = original.replace(/[¿?¡!]/g, '').replace(/^\s*(oye |hey )?jarvis[,:]?\s*/i, '').replace(/[.\s]+$/, '').trim();
+  const t = simplificar(limpio);
+  let m;
+
+  if (!t) return responder('A sus órdenes.');
+  if (/^(hola|buenos dias|buenas tardes|buenas noches|buenas|saludos?|saluda(me)?)( jarvis)?$/.test(t)) {
+    const h = new Date().getHours();
+    return responder((h < 6 ? 'Buenas noches' : h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + '. Soy JARVIS. ¿En qué puedo ayudar?');
+  }
+  if (/\bque horas? (es|son|tienes)\b|^(dime )?la hora$/.test(t))
+    return responder('La hora actual es ' + new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) + '.');
+  if (/\bque (fecha|dia) (es|tenemos)\b|\bfecha de hoy\b|^(dime )?la fecha$/.test(t))
+    return responder('Hoy es ' + new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.');
+  if (/^(ayuda|que puedes hacer|comandos)$/.test(t)) return responder(AYUDA);
+  if (/^(desactiva|apaga|deten)( el)? microfono$|^deja de escuchar$/.test(t)) { activarMic(false); return responder('Micrófono desactivado.'); }
+  if (/^activa(r)?( el)? microfono$/.test(t)) return activarMic(true);
+  if (/^(silencio|callate|detente|para)$/.test(t)) { terminarVoz(); return; }
+
+  if (/^(llama|llamar|enciende|apaga|prende|activa|desactiva|sube|baja|envia|manda|toma una foto|pon(me)? (una? )?(alarma|temporizador|musica)|abre (la |el |los )?(camara|linterna|ajustes|galeria|contactos|telefono))\b/.test(t))
+    return responder('No puedo hacer eso. Soy una página web y no tengo permisos para controlar las funciones del teléfono. Para ello haría falta una aplicación Android nativa.');
+
+  if ((m = t.match(/^(?:busca|buscar|buscame|googlea)(?: en (google|internet|youtube))?\s+/))) {
+    const consulta = limpio.slice(m[0].length);
+    const base = m[1] === 'youtube' ? 'https://www.youtube.com/results?search_query=' : 'https://www.google.com/search?q=';
+    return abrir(base + encodeURIComponent(consulta), 'la búsqueda de ' + consulta);
+  }
+  if ((m = t.match(/^(?:abre|abrir|ve a|visita)\s+/))) {
+    let destino = simplificar(limpio.slice(m[0].length)).replace(/^(la pagina |el sitio )(de )?/, '');
+    if (SITIOS[destino]) return abrir(SITIOS[destino], destino);
+    destino = limpio.slice(m[0].length).replace(/\s+punto\s+/gi, '.').replace(/\s+(barra|diagonal)\s+/gi, '/').trim();
+    if (/^(https?:\/\/)?[^\s\/]+\.[a-z]{2,}(\/\S*)?$/i.test(destino))
+      return abrir(/^https?:/i.test(destino) ? destino : 'https://' + destino, destino);
+    return responder('No reconozco ese sitio. Dime su dirección, por ejemplo: abre ejemplo punto com.');
+  }
+
+  const resultado = calcular(t);
+  if (resultado) return responder(resultado);
+
+  if (!navigator.onLine) return responder('Sin conexión solo puedo decir la hora, la fecha y hacer cálculos sencillos.');
+  ocupado = true;
+  if (rec && escuchando) rec.abort();
+  ponerEstado('pensando', 'Pensando…');
+  let r;
+  try { r = await cerebro(limpio); }
+  catch (e) { r = { texto: 'No pude obtener la respuesta. Revisa tu conexión e inténtalo de nuevo.' }; }
+  ocupado = false;
+  responder(r.texto, r.enlace);
+}
+
+/* ===== EVENTOS ===== */
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (ocupado) return;
+  const texto = $('entrada').value;
+  $('entrada').value = '';
+  procesar(texto);
+});
+$('mic').onclick = $('nucleo').onclick = () => activarMic(!micActivo);
+$('voz').onclick = () => {
+  vozActiva = !vozActiva;
+  $('voz').textContent = 'Voz: ' + (vozActiva ? 'activada' : 'apagada');
+  if (!vozActiva) { callar(); terminarVoz(); }
+};
+$('parar').onclick = () => { callar(); terminarVoz(); };
+$('ayuda').onclick = () => responder(AYUDA);
+window.addEventListener('online', actualizarConexion);
+window.addEventListener('offline', actualizarConexion);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { activarMic(false); callar(); terminarVoz(); }
+});
+
+/* ===== ARRANQUE ===== */
+actualizarReloj();
+setInterval(actualizarReloj, 1000);
+actualizarConexion();
+prepararReconocimiento();
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+mensaje('Sistemas en línea. Toca el núcleo o el micrófono para hablar, o escribe un comando.', 'jarvis');
+if (!Reconocimiento) mensaje('Este navegador no tiene reconocimiento de voz. Usa Google Chrome o escribe tus comandos.', 'jarvis');
+if (!('speechSynthesis' in window)) mensaje('Este navegador no puede hablar. Las respuestas aparecerán solo como texto.', 'jarvis');
+</script>
+</body>
+</html>
