@@ -7,6 +7,7 @@ import { obtenerHistorial, guardarMensaje } from "./memoria.js";
 const $ = (id) => document.getElementById(id);
 
 const chat = $("chat");
+alert("JARVIS: app.js se está ejecutando");
 const formulario = $("formulario");
 const entrada = $("entrada");
 const estado = $("estado");
