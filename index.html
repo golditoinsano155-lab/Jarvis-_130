@@ -335,22 +335,7 @@ actualizarReloj();
 setInterval(actualizarReloj, 1000);
 </script>
 
-<!-- PRUEBA TEMPORAL -->
-<script type="module">
-  alert("JARVIS: módulos funcionando");
-</script>
-
-<script type="module">
-  alert("Probando carga de app.js");
-
-  import("./js/app.js")
-    .then(() => {
-      alert("app.js cargado correctamente");
-    })
-    .catch((error) => {
-      alert("ERROR: " + error.message);
-    });
-</script>
+<script type="module" src="./js/app.js"></script>
 
 </body>
 </html>
