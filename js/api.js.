@@ -1,0 +1,35 @@
+
+const CONFIG_URL = "jarvis_backend_url";
+const CONFIG_KEY = "jarvis_access_key";
+
+export async function enviarMensaje(texto, historial = []) {
+  const url = localStorage.getItem(CONFIG_URL);
+  const clave = localStorage.getItem(CONFIG_KEY);
+
+  if (!url || !clave) {
+    throw new Error(
+      "Primero configura la URL del servidor y la clave de acceso."
+    );
+  }
+
+  const respuesta = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${clave}`
+    },
+    body: JSON.stringify({
+      message: texto,
+      history: historial
+    })
+  });
+
+  if (!respuesta.ok) {
+    throw new Error(`Error del servidor: ${respuesta.status}`);
+  }
+
+  const datos = await respuesta.json();
+
+  return datos.response || datos.reply || datos.text ||
+    "No recibí una respuesta válida del servidor.";
+}
