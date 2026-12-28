@@ -1,0 +1,41 @@
+:root{color-scheme:dark;--bg:#000308;--azul:#0a6cff;--cian:#2ff3ff;--texto:#d8f6ff;--tenue:#6d9bb8;--estado:var(--cian)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--texto);font-family:system-ui,sans-serif}
+body{background:radial-gradient(circle at 50% 22%,#05204a 0,var(--bg) 55%);overflow:hidden}
+#app{height:100vh;height:100dvh;max-width:600px;margin:auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 10px)}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:1.15rem;letter-spacing:.45em;color:var(--cian);text-shadow:0 0 12px var(--cian)}
+#conexion{font-size:.75rem;color:var(--tenue)}
+#reloj{text-align:right;font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:300}
+#fecha{display:block;font-size:.72rem;color:var(--tenue)}
+#nucleo{position:relative;width:min(48vw,26dvh,230px);aspect-ratio:1;margin:10px auto 4px;flex:none;border:0;background:none;cursor:pointer}
+.aro{position:absolute;border-radius:50%;animation:girar 14s linear infinite}
+.a1{inset:0;border:2px dashed var(--azul);opacity:.7}
+.a2{inset:9%;border:3px solid transparent;border-top-color:var(--estado);border-bottom-color:var(--estado);animation-duration:5s}
+.a3{inset:18%;background:repeating-conic-gradient(var(--estado) 0 4deg,transparent 4deg 12deg);-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%);animation-direction:reverse}
+.centro{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--estado) 28%,var(--azul) 55%,transparent 72%);box-shadow:0 0 35px var(--estado);animation:respirar 4s ease-in-out infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes respirar{50%{transform:scale(.88);opacity:.75}}
+@keyframes hablar{0%,100%{transform:scale(.85)}30%{transform:scale(1.18)}60%{transform:scale(.95)}80%{transform:scale(1.1)}}
+@keyframes onda{from{transform:scale(.7);opacity:1}to{transform:scale(1.2);opacity:0}}
+.escuchando{--estado:#3dffb0}.pensando{--estado:#b48cff}.hablando{--estado:#2ff3ff}
+.escuchando #nucleo::after{content:"";position:absolute;inset:4%;border-radius:50%;border:2px solid var(--estado);animation:onda 1.3s ease-out infinite}
+.pensando .aro{animation-duration:1.4s}
+.pensando .centro{animation-duration:.7s}
+.hablando .centro{animation:hablar .65s ease-in-out infinite}
+#estado{text-align:center;color:var(--estado);font-size:.85rem;min-height:1.3em}
+#chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.msg{max-width:86%;padding:9px 12px;border-radius:14px;line-height:1.4;font-size:.93rem;overflow-wrap:anywhere;border:1px solid #0a6cff66}
+.jarvis{align-self:flex-start;background:#061a35cc;border-bottom-left-radius:3px}
+.yo{align-self:flex-end;background:#0a6cff44;border-bottom-right-radius:3px}
+.msg a{display:block;margin-top:6px;color:var(--cian);font-weight:600}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;background:#041228;color:var(--texto);border:1px solid #0a6cff88;border-radius:24px;padding:12px 16px;font-size:1rem}
+button{font:inherit;color:var(--texto);touch-action:manipulation}
+.btn{height:48px;min-width:48px;border-radius:24px;border:1px solid var(--azul);background:#061a35;padding:0 14px}
+#mic.activo{background:var(--azul);box-shadow:0 0 18px var(--cian)}
+:focus-visible{outline:2px solid var(--cian);outline-offset:2px}
+.fila{display:flex;gap:8px;margin-top:8px}
+.fila .btn{flex:1;height:40px;font-size:.82rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.fila{flex-wrap:wrap}.fila .btn{flex:1 1 30%}
