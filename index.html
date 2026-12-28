@@ -256,7 +256,7 @@ button {
 
 <div id="chat"></div>
 
-<form id="formulario">
+<form id="formulario" onsubmit="event.preventDefault(); alert('EL FORMULARIO FUNCIONA');">
   <input id="entrada" type="text" placeholder="Habla con JARVIS..." autocomplete="off">
   <button class="btn" type="submit">Enviar</button>
   <button class="btn" id="mic" type="button">🎤</button>
